@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}Maintenance{% endblock %}
+{% block page_title %}Maintenance{% endblock %}
+{% block page_subtitle %}Log and track vehicle maintenance records{% endblock %}
+
+{% block content %}
+
+<!-- ── ADD MAINTENANCE FORM ───────────────────────────────────────────────── -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">🔧 Log New Maintenance</div>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('add_maintenance') }}">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Select Vehicle</label>
+                    <select name="vehicle_id" required>
+                        <option value="" disabled selected>— Select Vehicle —</option>
+                        {% for v in vehicles %}
+                            <option value="{{ v.id }}">
+                                {{ v.registration_number }}
+                                ({{ v.vehicle_type }}) — {{ v.status }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Maintenance Date</label>
+                    <input type="date" name="maintenance_date" required/>
+                </div>
+                <div class="form-group">
+                    <label>Cost (₹)</label>
+                    <input type="number" name="cost"
+                           placeholder="e.g. 3500" min="0" step="0.01" required/>
+                </div>
+                <div class="form-group" style="grid-column:1/-1;">
+                    <label>Description</label>
+                    <textarea name="description"
+                        placeholder="e.g. Engine oil change, brake pad replacement..."
+                        required></textarea>
+                </div>
+                <div class="form-group" style="justify-content:flex-end;">
+                    <button type="submit" class="btn btn-primary">➕ Add Record</button>
+                </div>
+            </div>
+        </form>
+        <div class="info-note">
+            ℹ️ Adding a maintenance record will automatically set the vehicle status
+            to <strong>Maintenance</strong>. Click <strong>Resolve</strong> when
+            work is done to restore vehicle to <strong>Available</strong>.
+        </div>
+    </div>
+</div>
+
+<!-- ── MAINTENANCE RECORDS TABLE ─────────────────────────────────────────── -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">🛠️ Maintenance Records
+            <span style="font-size:0.78rem;font-weight:400;
+                         color:#64748b;margin-left:8px;">
+                {{ records|length }} record(s)
+            </span>
+        </div>
+    </div>
+    <div class="table-wrapper">
+        {% if records %}
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Vehicle</th>
+                    <th>Type</th>
+                    <th>Description</th>
+                    <th>Cost (₹)</th>
+                    <th>Date</th>
+                    <th>Vehicle Status</th>
+                    <th>Logged On</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in records %}
+                <tr>
+                    <td style="color:#64748b;font-weight:600;">{{ loop.index }}</td>
+                    <td>
+                        <span style="font-weight:700;font-family:monospace;
+                                     font-size:0.88rem;color:#1e293b;
+                                     letter-spacing:0.5px;">
+                            {{ m.registration_number }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge badge-secondary">{{ m.vehicle_type }}</span>
+                    </td>
+                    <td style="max-width:240px;font-size:0.82rem;
+                                color:#334155;line-height:1.5;">
+                        {{ m.description }}
+                    </td>
+                    <td>
+                        <span style="font-weight:800;color:#dc2626;font-size:0.9rem;">
+                            ₹{{ "%.0f"|format(m.cost) }}
+                        </span>
+                    </td>
+                    <td style="font-size:0.82rem;font-weight:600;color:#475569;">
+                        {{ m.maintenance_date }}
+                    </td>
+                    <td>
+                        {% if m.vehicle_status == 'Available' %}
+                            <span class="badge badge-success">✅ Available</span>
+                        {% elif m.vehicle_status == 'On Trip' %}
+                            <span class="badge badge-primary">🚚 On Trip</span>
+                        {% else %}
+                            <span class="badge badge-warning">🔧 Maintenance</span>
+                        {% endif %}
+                    </td>
+                    <td style="font-size:0.78rem;color:#94a3b8;">
+                        {{ m.created_at[:10] }}
+                    </td>
+                    <td>
+                        <div class="action-group">
+                            {% if m.vehicle_status != 'Available' %}
+                            <form method="POST"
+                                  action="{{ url_for('resolve_maintenance', mid=m.id) }}"
+                                  style="display:inline;">
+                                <button type="submit" class="btn btn-success btn-sm">
+                                    ✅ Resolve
+                                </button>
+                            </form>
+                            {% else %}
+                                <span style="color:#059669;font-size:0.75rem;
+                                             font-weight:600;">
+                                    ✅ Resolved
+                                </span>
+                            {% endif %}
+
+                            {% if is_admin() %}
+                            <form id="del-m-{{ m.id }}" method="POST"
+                                  action="{{ url_for('delete_maintenance', mid=m.id) }}"
+                                  style="display:inline;">
+                                <button type="button"
+                                        class="btn btn-danger btn-sm"
+                                        onclick="confirmDelete('del-m-{{ m.id }}')">
+                                    🗑️ Delete
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- TOTAL COST SUMMARY -->
+        {% set total_cost = records | sum(attribute='cost') %}
+        <div style="padding:16px 24px;border-top:2px solid var(--border);
+                    background:#fafbfc;display:flex;justify-content:flex-end;
+                    align-items:center;gap:12px;">
+            <span style="font-size:0.85rem;color:#64748b;font-weight:600;">
+                Total Maintenance Cost:
+            </span>
+            <span style="font-size:1.15rem;font-weight:800;color:#dc2626;">
+                ₹{{ "%.0f"|format(total_cost) }}
+            </span>
+        </div>
+
+        {% else %}
+        <div class="empty-state">
+            <span class="empty-icon">🔧</span>
+            <p>No maintenance records yet. Log your first maintenance above.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

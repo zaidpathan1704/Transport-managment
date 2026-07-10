@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Payments{% endblock %}
+{% block page_title %}Payments{% endblock %}
+{% block page_subtitle %}Track and process booking payments{% endblock %}
+
+{% block content %}
+
+<!-- ── SUMMARY CARDS ──────────────────────────────────────────────────────── -->
+{% set total_amount = payments | sum(attribute='amount') %}
+{% set paid_amount  = payments | selectattr('status','equalto','Paid')   | sum(attribute='amount') %}
+{% set unpaid_amount= payments | selectattr('status','equalto','Unpaid') | sum(attribute='amount') %}
+{% set paid_count   = payments | selectattr('status','equalto','Paid')   | list | length %}
+{% set unpaid_count = payments | selectattr('status','equalto','Unpaid') | list | length %}
+
+<div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+                                margin-bottom:24px;">
+    <div class="stat-card blue">
+        <div class="stat-icon blue">💰</div>
+        <div>
+            <div class="stat-value">₹{{ "%.0f"|format(total_amount) }}</div>
+            <div class="stat-label">Total Revenue</div>
+        </div>
+    </div>
+    <div class="stat-card green">
+        <div class="stat-icon green">✅</div>
+        <div>
+            <div class="stat-value">₹{{ "%.0f"|format(paid_amount) }}</div>
+            <div class="stat-label">Paid ({{ paid_count }} booking(s))</div>
+        </div>
+    </div>
+    <div class="stat-card red">
+        <div class="stat-icon red">❌</div>
+        <div>
+            <div class="stat-value">₹{{ "%.0f"|format(unpaid_amount) }}</div>
+            <div class="stat-label">Unpaid ({{ unpaid_count }} booking(s))</div>
+        </div>
+    </div>
+</div>
+
+<!-- ── PAYMENTS TABLE ─────────────────────────────────────────────────────── -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">💳 Payment Records
+            <span style="font-size:0.78rem;font-weight:400;
+                         color:#64748b;margin-left:8px;">
+                {{ payments|length }} record(s)
+            </span>
+        </div>
+    </div>
+    <div class="table-wrapper">
+        {% if payments %}
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Booking Ref</th>
+                    <th>Customer</th>
+                    <th>Route</th>
+                    <th>Amount</th>
+                    <th>Booking Status</th>
+                    <th>Payment Status</th>
+                    <th>Paid At</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in payments %}
+                <tr>
+                    <td style="color:#64748b;font-weight:600;">{{ loop.index }}</td>
+                    <td>
+                        <span style="font-weight:800;color:#4f46e5;
+                                     font-family:monospace;">
+                            BK-{{ p.booking_id }}
+                        </span>
+                    </td>
+                    <td>
+                        <div style="font-weight:600;color:#1e293b;">
+                            {{ p.customer_name }}
+                        </div>
+                        {% if p.customer_phone %}
+                        <div style="font-size:0.72rem;color:#94a3b8;margin-top:1px;">
+                            📞 {{ p.customer_phone }}
+                        </div>
+                        {% endif %}
+                    </td>
+                    <td style="font-size:0.82rem;font-weight:500;color:#475569;">
+                        {{ p.route_name }}
+                    </td>
+                    <td>
+                        <span style="font-weight:800;font-size:0.95rem;color:#1e293b;">
+                            ₹{{ "%.0f"|format(p.amount) }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if p.booking_status == 'Active' %}
+                            <span class="badge badge-primary">🚚 Active</span>
+                        {% elif p.booking_status == 'Completed' %}
+                            <span class="badge badge-success">✅ Completed</span>
+                        {% elif p.booking_status == 'Cancelled' %}
+                            <span class="badge badge-danger">❌ Cancelled</span>
+                        {% else %}
+                            <span class="badge badge-warning">⏳ Pending</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if p.status == 'Paid' %}
+                            <span class="badge badge-success">✅ Paid</span>
+                        {% else %}
+                            <span class="badge badge-danger">❌ Unpaid</span>
+                        {% endif %}
+                    </td>
+                    <td style="font-size:0.78rem;color:#64748b;">
+                        {{ p.paid_at[:16] if p.paid_at else '—' }}
+                    </td>
+                    <td>
+                        {% if p.status == 'Unpaid' %}
+                            <button class="btn btn-primary btn-sm"
+                                    data-pid="{{ p.id }}"
+                                    data-ref="BK-{{ p.booking_id }}"
+                                    onclick="initiatePayment(this)">
+                                💳 Pay Now
+                            </button>
+                        {% else %}
+                            <span style="color:#94a3b8;font-size:0.75rem;
+                                         font-weight:600;">
+                                ✅ Done
+                            </span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <span class="empty-icon">💳</span>
+            <p>No payment records yet. Create a booking to generate payments.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

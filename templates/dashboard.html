@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Welcome back, {{ session.username }}. Here's your system overview.{% endblock %}
+
+{% block content %}
+
+<!-- ── STAT CARDS ─────────────────────────────────────────────────────────── -->
+<div class="stats-grid">
+
+    <div class="stat-card blue">
+        <div class="stat-icon blue">🚚</div>
+        <div>
+            <div class="stat-value">{{ stats.total_vehicles }}</div>
+            <div class="stat-label">Total Vehicles</div>
+        </div>
+    </div>
+
+    <div class="stat-card green">
+        <div class="stat-icon green">👤</div>
+        <div>
+            <div class="stat-value">{{ stats.total_drivers }}</div>
+            <div class="stat-label">Total Drivers</div>
+        </div>
+    </div>
+
+    <div class="stat-card orange">
+        <div class="stat-icon orange">📋</div>
+        <div>
+            <div class="stat-value">{{ stats.active_bookings }}</div>
+            <div class="stat-label">Active Bookings</div>
+        </div>
+    </div>
+
+    <div class="stat-card cyan">
+        <div class="stat-icon cyan">✅</div>
+        <div>
+            <div class="stat-value">{{ stats.completed_trips }}</div>
+            <div class="stat-label">Completed Trips</div>
+        </div>
+    </div>
+
+    <div class="stat-card red">
+        <div class="stat-icon red">⏳</div>
+        <div>
+            <div class="stat-value">{{ stats.pending_bookings }}</div>
+            <div class="stat-label">Pending Bookings</div>
+        </div>
+    </div>
+
+    <div class="stat-card purple">
+        <div class="stat-icon purple">💰</div>
+        <div>
+            <div class="stat-value">₹{{ "%.0f"|format(stats.total_revenue) }}</div>
+            <div class="stat-label">Total Revenue</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ── RECENT BOOKINGS ────────────────────────────────────────────────────── -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">📋 Recent Bookings</div>
+        <a href="{{ url_for('bookings') }}" class="btn btn-outline btn-sm">View All →</a>
+    </div>
+    <div class="table-wrapper">
+        {% if recent_bookings %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Ref</th>
+                    <th>Customer</th>
+                    <th>Route</th>
+                    <th>Vehicle</th>
+                    <th>Driver</th>
+                    <th>Delivery Date</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in recent_bookings %}
+                <tr>
+                    <td style="font-weight:700;color:#4f46e5;">BK-{{ b.id }}</td>
+                    <td>
+                        <div style="font-weight:600;">{{ b.customer_name }}</div>
+                        {% if b.customer_phone %}
+                            <div style="font-size:0.72rem;color:#94a3b8;">{{ b.customer_phone }}</div>
+                        {% endif %}
+                    </td>
+                    <td style="font-size:0.82rem;">{{ b.route_name or '—' }}</td>
+                    <td>
+                        {% if b.registration_number %}
+                            <span class="badge badge-secondary">{{ b.registration_number }}</span>
+                        {% else %}—{% endif %}
+                    </td>
+                    <td style="font-size:0.82rem;">{{ b.driver_name or '—' }}</td>
+                    <td style="font-size:0.82rem;">{{ b.delivery_date }}</td>
+                    <td>
+                        {% if b.payment_status == 'Paid' %}
+                            <span class="badge badge-success">Paid</span>
+                        {% else %}
+                            <span class="badge badge-danger">Unpaid</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if b.status == 'Active' %}
+                            <span class="badge badge-primary">🚚 Active</span>
+                        {% elif b.status == 'Completed' %}
+                            <span class="badge badge-success">✅ Completed</span>
+                        {% elif b.status == 'Cancelled' %}
+                            <span class="badge badge-danger">❌ Cancelled</span>
+                        {% else %}
+                            <span class="badge badge-warning">⏳ Pending</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <span class="empty-icon">📋</span>
+            <p>No bookings yet. <a href="{{ url_for('bookings') }}">Create your first booking</a></p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ── QUICK ACTIONS ──────────────────────────────────────────────────────── -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">⚡ Quick Actions</div>
+    </div>
+    <div class="card-body">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <a href="{{ url_for('vehicles') }}"   class="btn btn-primary">🚚 Vehicles</a>
+            <a href="{{ url_for('drivers') }}"    class="btn btn-success">👤 Drivers</a>
+            <a href="{{ url_for('routes') }}"     class="btn btn-outline">🗺️ Routes</a>
+            <a href="{{ url_for('bookings') }}"   class="btn btn-warning">📋 New Booking</a>
+            <a href="{{ url_for('payments') }}"   class="btn btn-outline">💳 Payments</a>
+            <a href="{{ url_for('maintenance') }}" class="btn btn-outline">🔧 Maintenance</a>
+            {% if is_admin() %}
+            <a href="{{ url_for('users') }}"      class="btn btn-outline">🔐 Users</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}

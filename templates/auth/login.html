@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Login — Transport Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+
+<div class="login-page">
+    <div class="login-card">
+
+        <div class="login-header">
+            <div class="login-logo-row">
+                <div class="login-logo-icon">🚛</div>
+                <div class="login-logo-text">
+                    <h1>TMS Pro</h1>
+                    <span>Transport Management System</span>
+                </div>
+            </div>
+            <p class="login-subtitle">Sign in to access your transport dashboard</p>
+        </div>
+
+        {% if error %}
+            <div class="login-error">❌ {{ error }}</div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('login') }}" class="login-form">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    placeholder="Enter your username"
+                    required
+                    autocomplete="username"
+                />
+            </div>
+            <div class="form-group" style="margin-bottom:24px;">
+                <label for="password">Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    required
+                    autocomplete="current-password"
+                />
+            </div>
+            <button type="submit" class="btn-login">🔐 Sign In</button>
+        </form>
+
+        <div class="login-footer">
+            Transport Management System &copy; 2024 &mdash; Admin Access Only
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

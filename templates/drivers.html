@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+
+{% block title %}Drivers{% endblock %}
+{% block page_title %}Drivers{% endblock %}
+{% block page_subtitle %}Manage your driver fleet{% endblock %}
+
+{% block content %}
+
+<!-- ── ADD DRIVER FORM ────────────────────────────────────────────────────── -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">👤 Add New Driver</div>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('add_driver') }}">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" name="full_name" placeholder="e.g. Rajesh Kumar" required/>
+                </div>
+                <div class="form-group">
+                    <label>License Number</label>
+                    <input type="text" name="license_number" placeholder="e.g. MH1220230012345" required/>
+                </div>
+                <div class="form-group">
+                    <label>Phone Number</label>
+                    <input type="text" name="phone" placeholder="e.g. 9876543210" required/>
+                </div>
+                <div class="form-group">
+                    <label>Assign Vehicle (Optional)</label>
+                    <select name="vehicle_id">
+                        <option value="">— No Vehicle —</option>
+                        {% for v in vehicles %}
+                            <option value="{{ v.id }}">
+                                {{ v.registration_number }} ({{ v.vehicle_type }}) — {{ v.status }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group" style="justify-content:flex-end;">
+                    <button type="submit" class="btn btn-primary">➕ Add Driver</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ── DRIVERS TABLE ──────────────────────────────────────────────────────── -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">🧑‍✈️ Driver List
+            <span style="font-size:0.78rem;font-weight:400;color:#64748b;margin-left:8px;">
+                {{ drivers|length }} driver(s)
+            </span>
+        </div>
+    </div>
+    <div class="table-wrapper">
+        {% if drivers %}
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Driver</th>
+                    <th>License No.</th>
+                    <th>Phone</th>
+                    <th>Assigned Vehicle</th>
+                    <th>Status</th>
+                    <th>Added On</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in drivers %}
+                <tr>
+                    <td style="color:#64748b;font-weight:600;">{{ loop.index }}</td>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <div style="width:34px;height:34px;border-radius:50%;
+                                        background:linear-gradient(135deg,#6366f1,#8b5cf6);
+                                        display:flex;align-items:center;justify-content:center;
+                                        color:#fff;font-weight:700;font-size:0.8rem;flex-shrink:0;">
+                                {{ d.full_name[0].upper() }}
+                            </div>
+                            <span style="font-weight:600;">{{ d.full_name }}</span>
+                        </div>
+                    </td>
+                    <td style="font-family:monospace;font-size:0.82rem;
+                                color:#475569;letter-spacing:0.5px;">
+                        {{ d.license_number }}
+                    </td>
+                    <td style="font-size:0.82rem;">{{ d.phone }}</td>
+                    <td>
+                        {% if d.vehicle_reg %}
+                            <span class="badge badge-secondary">🚚 {{ d.vehicle_reg }}</span>
+                        {% else %}
+                            <span style="color:#94a3b8;font-size:0.78rem;">Not assigned</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if d.status == 'Available' %}
+                            <span class="badge badge-success">✅ Available</span>
+                        {% elif d.status == 'On Trip' %}
+                            <span class="badge badge-primary">🚚 On Trip</span>
+                        {% else %}
+                            <span class="badge badge-warning">⏸ Off Duty</span>
+                        {% endif %}
+                    </td>
+                    <td style="font-size:0.78rem;color:#64748b;">{{ d.created_at[:10] }}</td>
+                    <td>
+                        <div class="action-group">
+                            <button class="btn btn-outline btn-sm"
+                                data-did="{{ d.id }}"
+                                data-name="{{ d.full_name }}"
+                                data-license="{{ d.license_number }}"
+                                data-phone="{{ d.phone }}"
+                                data-status="{{ d.status }}"
+                                data-vehicle="{{ d.vehicle_id or '' }}"
+                                onclick="openEditDriver(this)">✏️ Edit</button>
+
+                            {% if is_admin() %}
+                            <form id="del-d-{{ d.id }}" method="POST"
+                                  action="{{ url_for('delete_driver', did=d.id) }}"
+                                  style="display:inline;">
+                                <button type="button" class="btn btn-danger btn-sm"
+                                        onclick="confirmDelete('del-d-{{ d.id }}')">
+                                    🗑️ Delete
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <span class="empty-icon">👤</span>
+            <p>No drivers added yet. Add your first driver above.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block modals %}
+<!-- EDIT DRIVER MODAL -->
+<div class="modal-overlay" id="edit-driver-modal">
+    <div class="modal" style="max-width:520px;">
+        <div class="modal-header">
+            <div class="modal-title">✏️ Edit Driver</div>
+            <button class="modal-close" onclick="closeModal('edit-driver-modal')">✕</button>
+        </div>
+        <form method="POST" id="edit-driver-form">
+            <div class="modal-body">
+                <div class="form-grid" style="grid-template-columns:1fr 1fr;">
+                    <div class="form-group" style="grid-column:1/-1;">
+                        <label>Full Name</label>
+                        <input type="text" name="full_name" id="ed-name" required/>
+                    </div>
+                    <div class="form-group">
+                        <label>License Number</label>
+                        <input type="text" name="license_number" id="ed-license" required/>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone Number</label>
+                        <input type="text" name="phone" id="ed-phone" required/>
+                    </div>
+                    <div class="form-group">
+                        <label>Status</label>
+                        <select name="status" id="ed-status" required>
+                            <option value="Available">Available</option>
+                            <option value="On Trip">On Trip</option>
+                            <option value="Off Duty">Off Duty</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Assign Vehicle</label>
+                        <select name="vehicle_id" id="ed-vehicle">
+                            <option value="">— No Vehicle —</option>
+                            {% for v in vehicles %}
+                                <option value="{{ v.id }}">
+                                    {{ v.registration_number }} ({{ v.vehicle_type }}) — {{ v.status }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline"
+                        onclick="closeModal('edit-driver-modal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">💾 Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+
+{% block scripts %}
+<script>
+function openEditDriver(btn) {
+    const d = btn.dataset;
+    document.getElementById('edit-driver-form').action = '/drivers/edit/' + d.did;
+    document.getElementById('ed-name').value    = d.name;
+    document.getElementById('ed-license').value = d.license;
+    document.getElementById('ed-phone').value   = d.phone;
+    setSelectValue('ed-status',  d.status);
+    setSelectValue('ed-vehicle', d.vehicle);
+    openModal('edit-driver-modal');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}Routes{% endblock %}
+{% block page_title %}Routes{% endblock %}
+{% block page_subtitle %}Manage transport routes, distances and estimated times{% endblock %}
+
+{% block content %}
+
+<!-- ── ADD ROUTE FORM ─────────────────────────────────────────────────────── -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">🗺️ Add New Route</div>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('add_route') }}">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Route Name</label>
+                    <input type="text" name="route_name"
+                           placeholder="e.g. Mumbai to Pune" required/>
+                </div>
+                <div class="form-group">
+                    <label>Origin</label>
+                    <input type="text" name="origin"
+                           placeholder="e.g. Mumbai" required/>
+                </div>
+                <div class="form-group">
+                    <label>Destination</label>
+                    <input type="text" name="destination"
+                           placeholder="e.g. Pune" required/>
+                </div>
+                <div class="form-group">
+                    <label>Distance (KM)</label>
+                    <input type="number" name="distance_km"
+                           placeholder="e.g. 148" min="1" step="0.1" required/>
+                </div>
+                <div class="form-group">
+                    <label>Estimated Time (Hours)</label>
+                    <input type="number" name="estimated_hours"
+                           placeholder="e.g. 3.5" min="0.5" step="0.5" required/>
+                </div>
+                <div class="form-group" style="justify-content:flex-end;">
+                    <button type="submit" class="btn btn-primary">➕ Add Route</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ── ROUTES TABLE ───────────────────────────────────────────────────────── -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">🛣️ Route List
+            <span style="font-size:0.78rem;font-weight:400;color:#64748b;margin-left:8px;">
+                {{ routes|length }} route(s)
+            </span>
+        </div>
+    </div>
+    <div class="table-wrapper">
+        {% if routes %}
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Route Name</th>
+                    <th>Origin</th>
+                    <th>Destination</th>
+                    <th>Distance</th>
+                    <th>Est. Time</th>
+                    <th>Added On</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in routes %}
+                <tr>
+                    <td style="color:#64748b;font-weight:600;">{{ loop.index }}</td>
+                    <td style="font-weight:700;color:#1e293b;">{{ r.route_name }}</td>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <span style="width:8px;height:8px;border-radius:50%;
+                                         background:#10b981;display:inline-block;
+                                         flex-shrink:0;"></span>
+                            <span style="font-size:0.85rem;">{{ r.origin }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <span style="width:8px;height:8px;border-radius:50%;
+                                         background:#f59e0b;display:inline-block;
+                                         flex-shrink:0;"></span>
+                            <span style="font-size:0.85rem;">{{ r.destination }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge badge-info">{{ r.distance_km }} km</span>
+                    </td>
+                    <td>
+                        <span class="badge badge-secondary">{{ r.estimated_hours }} hrs</span>
+                    </td>
+                    <td style="font-size:0.78rem;color:#64748b;">{{ r.created_at[:10] }}</td>
+                    <td>
+                        <div class="action-group">
+                            <button class="btn btn-outline btn-sm"
+                                data-rid="{{ r.id }}"
+                                data-name="{{ r.route_name }}"
+                                data-origin="{{ r.origin }}"
+                                data-destination="{{ r.destination }}"
+                                data-distance="{{ r.distance_km }}"
+                                data-hours="{{ r.estimated_hours }}"
+                                onclick="openEditRoute(this)">✏️ Edit</button>
+
+                            {% if is_admin() %}
+                            <form id="del-r-{{ r.id }}" method="POST"
+                                  action="{{ url_for('delete_route', rid=r.id) }}"
+                                  style="display:inline;">
+                                <button type="button" class="btn btn-danger btn-sm"
+                                        onclick="confirmDelete('del-r-{{ r.id }}')">
+                                    🗑️ Delete
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <span class="empty-icon">🗺️</span>
+            <p>No routes added yet. Add your first route above.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block modals %}
+<!-- EDIT ROUTE MODAL -->
+<div class="modal-overlay" id="edit-route-modal">
+    <div class="modal" style="max-width:540px;">
+        <div class="modal-header">
+            <div class="modal-title">✏️ Edit Route</div>
+            <button class="modal-close" onclick="closeModal('edit-route-modal')">✕</button>
+        </div>
+        <form method="POST" id="edit-route-form">
+            <div class="modal-body">
+                <div class="form-grid" style="grid-template-columns:1fr 1fr;">
+                    <div class="form-group" style="grid-column:1/-1;">
+                        <label>Route Name</label>
+                        <input type="text" name="route_name" id="er-name" required/>
+                    </div>
+                    <div class="form-group">
+                        <label>Origin</label>
+                        <input type="text" name="origin" id="er-origin" required/>
+                    </div>
+                    <div class="form-group">
+                        <label>Destination</label>
+                        <input type="text" name="destination" id="er-destination" required/>
+                    </div>
+                    <div class="form-group">
+                        <label>Distance (KM)</label>
+                        <input type="number" name="distance_km" id="er-distance"
+                               min="1" step="0.1" required/>
+                    </div>
+                    <div class="form-group">
+                        <label>Estimated Time (Hours)</label>
+                        <input type="number" name="estimated_hours" id="er-hours"
+                               min="0.5" step="0.5" required/>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline"
+                        onclick="closeModal('edit-route-modal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">💾 Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+
+{% block scripts %}
+<script>
+function openEditRoute(btn) {
+    const d = btn.dataset;
+    document.getElementById('edit-route-form').action = '/routes/edit/' + d.rid;
+    document.getElementById('er-name').value        = d.name;
+    document.getElementById('er-origin').value      = d.origin;
+    document.getElementById('er-destination').value = d.destination;
+    document.getElementById('er-distance').value    = d.distance;
+    document.getElementById('er-hours').value       = d.hours;
+    openModal('edit-route-modal');
+}
+</script>
+{% endblock %}

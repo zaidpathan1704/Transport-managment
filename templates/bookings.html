@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+
+{% block title %}Bookings{% endblock %}
+{% block page_title %}Bookings{% endblock %}
+{% block page_subtitle %}Create and manage transport bookings{% endblock %}
+
+{% block content %}
+
+<!-- ── CREATE BOOKING FORM ────────────────────────────────────────────────── -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">📋 Create New Booking</div>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('add_booking') }}">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Customer Name</label>
+                    <input type="text" name="customer_name"
+                           placeholder="e.g. Rajesh Traders" required/>
+                </div>
+                <div class="form-group">
+                    <label>Customer Phone</label>
+                    <input type="text" name="customer_phone"
+                           placeholder="e.g. 9876543210"/>
+                </div>
+                <div class="form-group">
+                    <label>Select Route</label>
+                    <select name="route_id" required>
+                        <option value="" disabled selected>— Select Route —</option>
+                        {% for r in all_routes %}
+                            <option value="{{ r.id }}">
+                                {{ r.route_name }} — {{ r.origin }} → {{ r.destination }}
+                                ({{ r.distance_km }} km · {{ r.estimated_hours }} hrs)
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Delivery Date</label>
+                    <input type="date" name="delivery_date" required/>
+                </div>
+                <div class="form-group">
+                    <label>Amount (₹)</label>
+                    <input type="number" name="amount"
+                           placeholder="e.g. 5000" min="1" step="0.01" required/>
+                </div>
+                <div class="form-group" style="justify-content:flex-end;">
+                    <button type="submit" class="btn btn-primary">➕ Create Booking</button>
+                </div>
+            </div>
+        </form>
+
+        {% if all_routes %}
+            <div class="info-note-blue">
+                ℹ️ Vehicle and driver will be <strong>auto-assigned</strong>
+                from available fleet when booking is created.
+            </div>
+        {% else %}
+            <div class="info-note">
+                ⚠️ No routes available.
+                <a href="{{ url_for('routes') }}"
+                   style="color:var(--primary);font-weight:700;">
+                   Add a route first
+                </a>
+                before creating a booking.
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ── BOOKINGS TABLE ─────────────────────────────────────────────────────── -->
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">📦 All Bookings
+            <span style="font-size:0.78rem;font-weight:400;
+                         color:#64748b;margin-left:8px;">
+                {{ bookings|length }} booking(s)
+            </span>
+        </div>
+    </div>
+    <div class="table-wrapper">
+        {% if bookings %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Ref</th>
+                    <th>Customer</th>
+                    <th>Route</th>
+                    <th>Vehicle</th>
+                    <th>Driver</th>
+                    <th>Delivery</th>
+                    <th>Amount</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in bookings %}
+                <tr>
+                    <td>
+                        <span style="font-weight:800;color:#4f46e5;
+                                     font-family:monospace;">
+                            BK-{{ b.id }}
+                        </span>
+                    </td>
+                    <td>
+                        <div style="font-weight:600;color:#1e293b;">
+                            {{ b.customer_name }}
+                        </div>
+                        {% if b.customer_phone %}
+                        <div style="font-size:0.72rem;color:#94a3b8;margin-top:1px;">
+                            📞 {{ b.customer_phone }}
+                        </div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div style="font-weight:600;font-size:0.82rem;
+                                    color:#1e293b;">
+                            {{ b.route_name or '—' }}
+                        </div>
+                        {% if b.distance_km %}
+                        <div style="font-size:0.72rem;color:#94a3b8;margin-top:1px;">
+                            {{ b.distance_km }} km · {{ b.estimated_hours }} hrs
+                        </div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if b.registration_number %}
+                            <span class="badge badge-secondary">
+                                🚚 {{ b.registration_number }}
+                            </span>
+                        {% else %}
+                            <span style="color:#f59e0b;font-size:0.75rem;
+                                         font-weight:600;">
+                                ⚠️ Not assigned
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td style="font-size:0.82rem;">
+                        {% if b.driver_name %}
+                            <div style="display:flex;align-items:center;gap:6px;">
+                                <div style="width:26px;height:26px;border-radius:50%;
+                                            background:linear-gradient(135deg,#6366f1,#8b5cf6);
+                                            display:flex;align-items:center;
+                                            justify-content:center;color:#fff;
+                                            font-weight:700;font-size:0.7rem;
+                                            flex-shrink:0;">
+                                    {{ b.driver_name[0].upper() }}
+                                </div>
+                                {{ b.driver_name }}
+                            </div>
+                        {% else %}
+                            <span style="color:#f59e0b;font-size:0.75rem;
+                                         font-weight:600;">
+                                ⚠️ Not assigned
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td style="font-size:0.82rem;font-weight:600;
+                                color:#475569;">
+                        {{ b.delivery_date }}
+                    </td>
+                    <td style="font-weight:800;color:#1e293b;">
+                        ₹{{ "%.0f"|format(b.payment_amount) if b.payment_amount else '—' }}
+                    </td>
+                    <td>
+                        {% if b.payment_status == 'Paid' %}
+                            <span class="badge badge-success">✅ Paid</span>
+                        {% else %}
+                            <span class="badge badge-danger">❌ Unpaid</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if b.status == 'Active' %}
+                            <span class="badge badge-primary">🚚 Active</span>
+                        {% elif b.status == 'Completed' %}
+                            <span class="badge badge-success">✅ Completed</span>
+                        {% elif b.status == 'Cancelled' %}
+                            <span class="badge badge-danger">❌ Cancelled</span>
+                        {% else %}
+                            <span class="badge badge-warning">⏳ Pending</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="action-group">
+                            {% if b.status == 'Active' %}
+                                <form method="POST"
+                                      action="{{ url_for('complete_booking', bid=b.id) }}"
+                                      style="display:inline;">
+                                    <button type="submit"
+                                            class="btn btn-success btn-sm">
+                                        ✅ Complete
+                                    </button>
+                                </form>
+                                <form id="cancel-b-{{ b.id }}" method="POST"
+                                      action="{{ url_for('cancel_booking', bid=b.id) }}"
+                                      style="display:inline;">
+                                    <button type="button"
+                                            class="btn btn-danger btn-sm"
+                                            onclick="confirmDelete('cancel-b-{{ b.id }}')">
+                                        ❌ Cancel
+                                    </button>
+                                </form>
+                            {% elif b.status == 'Completed' %}
+                                <span style="color:#94a3b8;font-size:0.75rem;">
+                                    Trip done
+                                </span>
+                            {% else %}
+                                <span style="color:#94a3b8;font-size:0.75rem;">
+                                    Cancelled
+                                </span>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <span class="empty-icon">📋</span>
+            <p>No bookings yet. Create your first booking above.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>{% block title %}TMS{% endblock %} — Transport Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+
+<div class="layout">
+
+    <!-- ── SIDEBAR ─────────────────────────────────────────────────────── -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon-wrap">🚛</div>
+            <div class="logo-text-wrap">
+                <div class="logo-name">TMS Pro</div>
+                <div class="logo-sub">Transport Management</div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-section-label">Main</div>
+
+            <a href="{{ url_for('dashboard') }}"
+               class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                <span class="nav-icon">📊</span> Dashboard
+            </a>
+
+            <div class="nav-section-label">Operations</div>
+
+            <a href="{{ url_for('vehicles') }}"
+               class="nav-item {% if request.endpoint == 'vehicles' %}active{% endif %}">
+                <span class="nav-icon">🚚</span> Vehicles
+            </a>
+
+            <a href="{{ url_for('drivers') }}"
+               class="nav-item {% if request.endpoint == 'drivers' %}active{% endif %}">
+                <span class="nav-icon">👤</span> Drivers
+            </a>
+
+            <a href="{{ url_for('routes') }}"
+               class="nav-item {% if request.endpoint == 'routes' %}active{% endif %}">
+                <span class="nav-icon">🗺️</span> Routes
+            </a>
+
+            <a href="{{ url_for('bookings') }}"
+               class="nav-item {% if request.endpoint == 'bookings' %}active{% endif %}">
+                <span class="nav-icon">📋</span> Bookings
+            </a>
+
+            <div class="nav-section-label">Finance & Ops</div>
+
+            <a href="{{ url_for('payments') }}"
+               class="nav-item {% if request.endpoint == 'payments' %}active{% endif %}">
+                <span class="nav-icon">💳</span> Payments
+            </a>
+
+            <a href="{{ url_for('maintenance') }}"
+               class="nav-item {% if request.endpoint == 'maintenance' %}active{% endif %}">
+                <span class="nav-icon">🔧</span> Maintenance
+            </a>
+
+            {% if is_admin() %}
+            <div class="nav-section-label">Administration</div>
+            <a href="{{ url_for('users') }}"
+               class="nav-item {% if request.endpoint == 'users' %}active{% endif %}">
+                <span class="nav-icon">🔐</span> User Management
+            </a>
+            {% endif %}
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <div class="user-avatar">{{ session.username[0].upper() }}</div>
+                <div class="user-info">
+                    <div class="user-name">{{ session.username }}</div>
+                    <div class="user-role">
+                        {% if is_admin() %}Administrator{% else %}Staff{% endif %}
+                    </div>
+                </div>
+            </div>
+            <a href="{{ url_for('logout') }}" class="btn-logout">
+                🚪 Logout
+            </a>
+        </div>
+    </aside>
+
+    <!-- ── MAIN CONTENT ─────────────────────────────────────────────────── -->
+    <div class="main-content">
+
+        <!-- TOPBAR -->
+        <div class="topbar">
+            <div class="topbar-left">
+                <div class="page-title">{% block page_title %}Dashboard{% endblock %}</div>
+                <div class="page-subtitle">{% block page_subtitle %}{% endblock %}</div>
+            </div>
+            <div class="topbar-right">
+                {% if is_admin() %}
+                    <span class="topbar-badge admin">👑 Admin</span>
+                {% else %}
+                    <span class="topbar-badge staff">👤 Staff</span>
+                {% endif %}
+                <div class="topbar-date" id="topbar-date"></div>
+            </div>
+        </div>
+
+        <!-- PAGE BODY -->
+        <div class="page-body">
+
+            <!-- FLASH MESSAGES -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-container">
+                        {% for category, message in messages %}
+                            <div class="flash {{ category }}">
+                                {% if category == 'success' %}✅{% else %}❌{% endif %}
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+</div>
+
+<!-- ── GLOBAL PAYMENT MODAL ──────────────────────────────────────────────── -->
+<div class="modal-overlay" id="payment-modal">
+    <div class="modal" style="max-width:420px;">
+        <div class="modal-header">
+            <div class="modal-title">💳 Processing Payment</div>
+            <button class="modal-close" onclick="closeModal('payment-modal')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="payment-loading" id="payment-loading">
+                <div class="spinner"></div>
+                <p style="font-weight:700;color:#1e293b;margin-bottom:6px;font-size:0.95rem;">
+                    Processing Payment...
+                </p>
+                <p style="font-size:0.82rem;color:#64748b;">
+                    Booking: <strong id="payment-booking-ref"></strong>
+                </p>
+                <p style="font-size:0.75rem;color:#94a3b8;margin-top:10px;">
+                    Please do not close this window.
+                </p>
+            </div>
+            <div class="payment-success" id="payment-success">
+                <div class="success-checkmark">✅</div>
+                <h3>Payment Successful!</h3>
+                <p>Payment has been recorded and booking updated.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block modals %}{% endblock %}
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
